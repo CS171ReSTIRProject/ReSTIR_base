@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta property="og:title" content="ReSTIR Studio · CS171 渲染作品集" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:description"
+      content="拖动分屏，比较时空复用、残差着色与光子缓存。包含 36 张高清渲染图和 7 段录像。"
+    />
+    <meta
+      property="og:image"
+      content="https://cs171restirproject.github.io/ReSTIR_base/assets/seven-residual-clean.png"
+    />
+    <meta name="theme-color" content="#f6f7fa" />
+    <title>ReSTIR Studio · CS171 渲染作品集</title>
+    <meta
+      name="description"
+      content="上海科技大学 CS171 课程项目。探索多光源场景中的 ReSTIR 直接光与全局光照，拖动分屏对比 1080p 原图，查看相机漫游与光子缓存实验。"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="mark.svg" alt="" /><span>ReSTIR <b>Studio</b></span>
+      </div>
+      <nav class="segment" aria-label="展示模式">
+        <button id="single" data-icon="screen">画廊</button>
+        <button id="split" data-icon="split">对比</button>
+        <button id="replay" data-icon="film">视频</button>
+      </nav>
+      <div class="tail">
+        <button id="help" title="项目介绍" data-icon="info"></button
+        ><button class="blue" id="share" data-icon="share">复制链接</button>
+      </div>
+    </header>
+    <main>
+      <div id="layout">
+        <section id="workspace">
+          <div id="stage" tabindex="0" aria-label="渲染视图">
+            <canvas id="pic" width="1920" height="1080"></canvas>
+            <video id="video" playsinline muted controls preload="none" hidden></video>
+            <div id="waiting" hidden>正在加载高清画面…</div>
+            <div id="ruler" hidden>
+              <div
+                id="grip"
+                role="slider"
+                tabindex="0"
+                aria-label="分屏位置"
+                aria-valuemin="2"
+                aria-valuemax="98"
+                data-icon="grip"
+              ></div>
+            </div>
+            <div id="target" hidden></div>
+            <div id="reading" class="glass" hidden></div>
+            <div class="glass" id="badge"></div>
+            <div id="capture" class="glass">
+              <button id="save" data-icon="camera" title="保存当前画面"></button
+              ><button id="expand" data-icon="expand" title="全屏显示"></button>
+            </div>
+            <div id="ab" hidden>
+              <button id="left" class="glass"></button><button id="right" class="glass"></button>
+            </div>
+          </div>
+          <footer>
+            <button id="scene" aria-label="切换场景"></button>
+            <div id="actions">
+              <button id="method"></button>
+              <div id="filter" class="segment">
+                <button id="raw">原始</button><button id="clean">降噪</button>
+              </div>
+              <i></i>
+              <button id="probe" title="像素检查器" data-icon="probe"></button>
+              <button id="details" title="查看实验说明" data-icon="notes"></button>
+            </div>
+          </footer>
+        </section>
+        <aside hidden>
+          <div class="boxhead">
+            <h2></h2>
+            <button data-icon="x" title="关闭" id="close"></button>
+          </div>
+          <div id="body"></div>
+        </aside>
+      </div>
+    </main>
+    <div id="menu" hidden></div>
+    <div role="status" id="toast" hidden></div>
+    <dialog id="guide">
+      <div class="boxhead">
+        <h2>ReSTIR Studio</h2>
+        <button id="dismiss" data-icon="x" title="关闭"></button>
+      </div>
+      <div class="guidebody">
+        <p>上海科技大学 · CS171 计算机图形学课程项目</p>
+        <h3>一束光，可以被多少像素共享？</h3>
+        <p>
+          我们用 C++17 和 Vulkan Ray Query
+          实现了直接与间接光照管线，研究如何在相邻像素和相邻帧之间复用有限的光照样本。
+        </p>
+        <h3>拖动分屏查看原图</h3>
+        <p>
+          点击场景名切换机位。「对比」提供同帧 PNG，点击画面底部的 A、B
+          标签选择不同算法。十字准星可检查显示色值。「复制链接」会保留当前视图。
+        </p>
+        <h3>看相机运动时的变化</h3>
+        <p>
+          三段漫游将 RIS 与 ReSTIR
+          放在同一画面中。切换原始与降噪可保留播放位置。网页展示预先生成的结果，视频中出现的控件属于本地软件录屏。
+        </p>
+        <button class="blue" id="watch" data-icon="film">观看 52 秒操作录像</button>
+        <p class="fine">
+          <a
+            href="https://developer.nvidia.com/orca/beeple-zero-day"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Zero Day</a
+          >
+          由 Mike Winkelmann 与 Kate Anderson 创作，按
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer"
+            >CC BY 4.0</a
+          >
+          使用，转换场景后选取静态机位重新渲染。<a
+            href="https://github.com/mmp/pbrt-v4-scenes/tree/30cf4a0346ae5a80a2d7a530a3ef7d0fa4f70572/bistro"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Amazon Lumberyard Bistro</a
+          >
+          经 PBRT 场景库转换，夜景调整了灯色。Gallery 为内置实验场景。
+        </p>
+      </div>
+    </dialog>
+    <dialog id="copybox">
+      <div class="boxhead">
+        <h2>分享此视图</h2>
+        <button data-icon="x" id="done" title="关闭"></button>
+      </div>
+      <input id="shareurl" aria-label="当前展示链接" readonly />
+    </dialog>
+  </body>
+</html>
